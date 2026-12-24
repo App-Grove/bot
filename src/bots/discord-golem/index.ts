@@ -1,4 +1,4 @@
-﻿// index.ts
+// index.ts
 // このファイルを実行する
 
 // 必要なライブラリを読み込む
@@ -19,7 +19,7 @@ const client = new Client({
 
 // Configを読み込む関数
 function loadConfig(): Config {
-    const configContent = fs.readFileSync('./config.toml', 'utf8');
+    const configContent = fs.readFileSync('./config/discord-golem.toml', 'utf8');
     return toml.parse(configContent) as Config;
 }
 
@@ -31,13 +31,12 @@ try {
     throw error; // エラーが発生した場合は処理を中断
 }
 
-const settings = {
-    ...config,
-    verification: {
-        ...config.verification,
-        keywordRegex: new RegExp(config.verification.keyword),
-    },
-};
+const settingsByGuild = new Map(
+    Object.entries(config.servers).map(([guildId, settings]) => [guildId, {
+        ...settings,
+        keywordRegex: new RegExp(settings.keyword),
+    }])
+);
 
 // Botのトークンを環境変数から取得
 const token = process.env.DISCORD_GOLEM_TOKEN;
@@ -47,41 +46,47 @@ if (!token) {
     process.exit(1);
 }
 
-// ロールを保存する変数
-let role: Role | null = null;
-// ログチャンネルを保存する変数
-let log_channel: TextChannel | null = null;
-
 // メッセージが送信されたときの処理
 client.on(Events.MessageCreate, async message => {
     if (message.author.bot) return; // Botのメッセージは無視
     if (!message.guild) return; // DMの場合は無視
+    const settings = settingsByGuild.get(message.guild.id);
+    if (!settings) return; // 未設定のサーバーは処理しない
+
+    const role: Role | null = message.guild.roles.cache.get(settings.role_id) ?? null;
+    const log_channel = message.guild.channels.cache.get(settings.log_channel_id);
+    const textLogChannel = log_channel?.isTextBased() && 'send' in log_channel
+        ? log_channel as TextChannel
+        : null;
+
     // メッセージを処理(keywordVerifier.js)
     await keywordVerifier.validateKeyword(
         message,
-        settings.verification.keywordRegex,
+        settings.keywordRegex,
         role,
-        settings.verification.introduction_channel_id,
-        settings.verification.dm_message_wrong,
-        settings.verification.dm_message_correct,
-        log_channel
+        settings.introduction_channel_id,
+        settings.dm_message_wrong,
+        settings.dm_message_correct,
+        textLogChannel
     );
 });
 
 // Botが起動したときの処理
 client.once(Events.ClientReady, readyClient => {
     console.log(`${readyClient.user.tag}でログインしました。`);
-    // ロールを取得
-    const guild = readyClient.guilds.cache.first();
-    if (guild) {
-        role = guild.roles.cache.get(settings.verification.role_id) ?? null;
-        log_channel = guild.channels.cache.get(settings.general.log_channel_id) as TextChannel | undefined ?? null;
-    }
-    if (log_channel == null) {
-        console.error('ログチャンネルが見つかりません。');
-    }
-    if (role == null) {
-        console.error('ロールが見つかりません。');
+    for (const [guildId, settings] of settingsByGuild) {
+        if (guildId === 'example_server_id') continue; // Configの例示はスキップ
+        if (!readyClient.guilds.cache.has(guildId)) {
+            console.warn(`設定されたサーバーにBotが参加していません: ${guildId}`);
+            continue;
+        }
+        const guild = readyClient.guilds.cache.get(guildId)!;
+        if (!guild.roles.cache.has(settings.role_id)) {
+            console.error(`ロールが見つかりません (server: ${guildId})`);
+        }
+        if (!guild.channels.cache.has(settings.log_channel_id)) {
+            console.error(`ログチャンネルが見つかりません (server: ${guildId})`);
+        }
     }
 });
 

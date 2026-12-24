@@ -1,11 +1,17 @@
 import { fork } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const bots = {
-    'Discord Golem': './bots/discord-golem/index.ts',
+    'Discord Golem': './src/bots/discord-golem/index.ts',
 } satisfies Record<string, string>;
 
+const projectRoot = fileURLToPath(new URL('.', import.meta.url));
+
 for (const [name, scriptPath] of Object.entries(bots)) {
-    const child = fork(scriptPath, {
+    const resolvedScriptPath = fileURLToPath(new URL(scriptPath, import.meta.url));
+
+    const child = fork(resolvedScriptPath, {
+        cwd: projectRoot,
         stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     });
 
