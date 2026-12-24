@@ -1,4 +1,6 @@
 import { fork } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const bots = {
@@ -6,12 +8,18 @@ const bots = {
 } satisfies Record<string, string>;
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url));
+const envPath = join(projectRoot, '.env');
+
+if (existsSync(envPath) && typeof process.loadEnvFile === 'function') {
+    process.loadEnvFile(envPath);
+}
 
 for (const [name, scriptPath] of Object.entries(bots)) {
     const resolvedScriptPath = fileURLToPath(new URL(scriptPath, import.meta.url));
 
     const child = fork(resolvedScriptPath, {
         cwd: projectRoot,
+        env: process.env,
         stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     });
 
