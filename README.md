@@ -3,6 +3,8 @@
 
 ## ホスティング
 SORAHOSTでホスティングします。
+
+- .envファイルをアップロードする必要があります。
 ### 設定
-- MAIN FILE : `src/index.ts`
+- MAIN FILE : `index.ts`
 - ADDITIONAL ARGUMENTS : `--env-file=.env`
