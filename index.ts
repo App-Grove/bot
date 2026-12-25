@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const bots = {
     'Discord Golem': './src/bots/discord-golem/index.ts',
+    'Fluxer Golem': './src/bots/fluxer-golem/index.ts',
 } satisfies Record<string, string>;
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url));
