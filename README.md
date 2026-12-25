@@ -1,5 +1,5 @@
 # Bot
-[AppGrove](appgrove.net)関連コミュニティで利用するBotのモノレポ
+[AppGrove](https://appgrove.net)関連コミュニティで利用するBotのモノレポ
 
 ## ホスティング
 SORAHOSTでホスティングします。
